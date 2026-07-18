@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Veloq AI Dashboard</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#14213d',
+              dark: '#050505',
+              card: '#09090b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Custom Styles for Scrollbars and Gradients -->
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background:
+        radial-gradient(circle at top, rgba(36, 57, 110, 0.25), transparent 45%),
+        #050505;
+      color: #f5f5f5;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    ::selection {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  </style>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen">
+  <div class="mx-auto flex min-h-screen w-full max-w-[1600px] flex-col gap-6 px-4 py-4 lg:px-6 lg:py-6">
+    <!-- Header -->
+    <header class="flex flex-col gap-4 rounded-[28px] border border-white/10 bg-white/5 p-5 shadow-2xl shadow-black/20 backdrop-blur lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/10">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="veloq-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#818cf8" />
+                </linearGradient>
+              </defs>
+              <path d="M4 4L9 14L12 8L15 14L20 4" stroke="url(#veloq-grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M8 18H16" stroke="url(#veloq-grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="12" cy="18" r="1.25" fill="#818cf8" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs uppercase tracking-[0.3em] text-white/45 font-semibold">Veloq AI</p>
+            <h1 class="text-2xl font-semibold tracking-tight">Startup dashboard for multi agent work</h1>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 text-sm text-white/70">
+        <span class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/20 px-3 py-2">
+          <i data-lucide="zap" class="h-4 w-4 text-emerald-300"></i> Live orchestration
+        </span>
+        <span class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/20 px-3 py-2">
+          <i data-lucide="layers-3" class="h-4 w-4 text-sky-300"></i> Timeline snapshot
+        </span>
+        <span id="status-note-container" class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/20 px-3 py-2">
+          <i data-lucide="clock-3" class="h-4 w-4 text-amber-300"></i> <span id="status-note">Ready</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Workspace Dashboard Grid -->
+    <section class="grid flex-1 gap-6 xl:grid-cols-[1.4fr_0.9fr]">
+      <!-- Left Column (Chat, Agent Summaries, Timeline Event Feed) -->
+      <div class="flex min-h-0 flex-col gap-6">
+        <!-- Chat Console -->
+        <section class="rounded-[28px] border border-white/10 bg-white/5 p-5 shadow-2xl shadow-black/20 backdrop-blur flex flex-col">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs uppercase tracking-[0.3em] text-white/40">Chat</p>
+              <h2 class="mt-1 text-xl font-semibold">Talk to the system</h2>
+            </div>
+            <span id="message-count" class="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-white/60">1 messages</span>
+          </div>
+
+          <!-- Message History -->
+          <div id="chat-messages" class="mt-5 flex max-h-[520px] min-h-[420px] flex-col gap-4 overflow-y-auto pr-1 flex-1">
+            <!-- Initial seed message -->
+            <article class="max-w-[85%] rounded-[24px] border border-white/10 bg-black/20 p-4 transition-all duration-300">
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2 text-xs uppercase tracking-[0.24em] text-white/40 font-semibold">
+                  <i data-lucide="bot" class="h-3.5 w-3.5"></i>
+                  <span>assistant</span>
+                </div>
+                <span class="text-xs text-white/35 timestamp">10:00 AM</span>
+              </div>
+              <p class="mt-3 whitespace-pre-wrap text-sm leading-7 text-white/85">I’m ready to help. Ask me anything and I’ll show the live orchestration behind the answer.</p>
+              <p class="mt-3 text-xs uppercase tracking-[0.22em] text-white/40">ready</p>
+            </article>
+          </div>
+
+          <!-- Chat Input Area -->
+          <form id="chat-form" class="mt-5 flex items-end gap-3 rounded-[24px] border border-white/10 bg-black/25 p-3">
+            <textarea
+              id="chat-input"
+              rows="3"
+              placeholder="Ask about the current agent state, memories, or what happened in the run."
+              class="min-h-[72px] flex-1 resize-none border-0 bg-transparent text-sm text-white outline-none placeholder:text-white/30"
+            >Help me understand the current orchestration state.</textarea>
+            <button
+              type="submit"
+              id="submit-btn"
+              class="inline-flex h-11 items-center gap-2 rounded-2xl bg-white px-4 text-sm font-medium text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:bg-white/30"
+            >
+              <i data-lucide="send" class="h-4 w-4"></i>
+              Send
+            </button>
+          </form>
+        </section>
+
+        <!-- Dynamic Agents & Timeline Event Feeds -->
+        <section class="grid gap-6 xl:grid-cols-2">
+          <!-- Agent Summaries -->
+          <div class="rounded-[28px] border border-white/10 bg-white/5 p-5 shadow-2xl shadow-black/20 backdrop-blur">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs uppercase tracking-[0.3em] text-white/40">Agent activity</p>
+                <h2 class="mt-1 text-xl font-semibold">Agent summaries</h2>
+              </div>
+            </div>
+            <div id="agent-cards" class="mt-5 grid gap-3">
+              <!-- Memory Agent -->
+              <article class="rounded-2xl border border-white/10 bg-black/20 p-4 transition-all duration-300" id="agent-card-memory">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-medium text-white">memory</p>
+                    <p class="text-xs uppercase tracking-[0.22em] text-emerald-300 agent-status">completed</p>
+                  </div>
+                  <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-white/70 agent-duration">120 ms</span>
+                </div>
+                <p class="mt-3 text-sm leading-6 text-white/70 agent-summary">Retrieved project and preference context for the request.</p>
+              </article>
+              <!-- Planner Agent -->
+              <article class="rounded-2xl border border-white/10 bg-black/20 p-4 transition-all duration-300" id="agent-card-planner">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-medium text-white">planner</p>
+                    <p class="text-xs uppercase tracking-[0.22em] text-emerald-300 agent-status">completed</p>
+                  </div>
+                  <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-white/70 agent-duration">186 ms</span>
+                </div>
+                <p class="mt-3 text-sm leading-6 text-white/70 agent-summary">Mapped the request into a compact execution plan.</p>
+              </article>
+              <!-- Action Agent -->
+              <article class="rounded-2xl border border-white/10 bg-black/20 p-4 transition-all duration-300" id="agent-card-action">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-medium text-white">action</p>
+                    <p class="text-xs uppercase tracking-[0.22em] text-emerald-300 agent-status">completed</p>
+                  </div>
+                  <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-white/70 agent-duration">214 ms</span>
+                </div>
+                <p class="mt-3 text-sm leading-6 text-white/70 agent-summary">Composed the final response using the orchestration output.</p>
+              </article>
+            </div>
+          </div>
+
+          <!-- Timeline Feed -->
+          <div class="rounded-[28px] border border-white/10 bg-white/5 p-5 shadow-2xl shadow-black/20 backdrop-blur">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs uppercase tracking-[0.3em] text-white/40">Timeline</p>
+                <h2 class="mt-1 text-xl font-semibold">Event feed</h2>
+              </div>
+            </div>
+            <ul id="timeline-events" class="mt-5 space-y-3 max-h-[350px] overflow-y-auto pr-1">
+              <!-- Event items will be generated here -->
+              <li class="rounded-2xl border border-sky-500/30 bg-sky-500/10 text-sky-100 p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-medium text-white">Memory Lookup</p>
+                    <p class="mt-1 text-xs uppercase tracking-[0.22em] text-white/45">memory</p>
+                  </div>
+                  <span class="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[11px] text-white/70">120 ms</span>
+                </div>
+                <p class="mt-3 text-sm leading-6 text-white/75">Searching for relevant long term context.</p>
+                <p class="mt-3 text-xs uppercase tracking-[0.22em] text-white/45">started</p>
+              </li>
+              <li class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-medium text-white">Plan Synthesis</p>
+                    <p class="mt-1 text-xs uppercase tracking-[0.22em] text-white/45">planner</p>
+                  </div>
+                  <span class="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[11px] text-white/70">186 ms</span>
+                </div>
+                <p class="mt-3 text-sm leading-6 text-white/75">Drafted a concise action sequence.</p>
+                <p class="mt-3 text-xs uppercase tracking-[0.22em] text-white/45">completed</p>
+              </li>
+              <li class="rounded-2xl border border-white/10 bg-white/5 text-white/80 p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-medium text-white">Response Ready</p>
+                    <p class="mt-1 text-xs uppercase tracking-[0.22em] text-white/45">orchestrator</p>
+                  </div>
+                  <span class="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[11px] text-white/70">42 ms</span>
+                </div>
+                <p class="mt-3 text-sm leading-6 text-white/75">Prepared the final answer and execution trace.</p>
+                <p class="mt-3 text-xs uppercase tracking-[0.22em] text-white/45">completed</p>
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column (Memory Cards & Latest Assistant Response Snapshot) -->
+      <aside class="flex min-h-0 flex-col gap-6">
+        <!-- Memory Cards -->
+        <section class="rounded-[28px] border border-white/10 bg-white/5 p-5 shadow-2xl shadow-black/20 backdrop-blur flex flex-col">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs uppercase tracking-[0.3em] text-white/40">Memory</p>
+              <h2 class="mt-1 text-xl font-semibold">Retrieved context</h2>
+            </div>
+            <span id="memory-count" class="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-white/60">3 items</span>
+          </div>
+          <div id="memory-cards-container" class="mt-5 grid gap-3 max-h-[500px] overflow-y-auto pr-1">
+            <!-- Initial mock memories -->
+            <article class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur transition-all duration-300">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-white">Startup dashboard preference</p>
+                  <p class="mt-1 text-xs uppercase tracking-[0.24em] text-white/40 font-semibold">preference</p>
+                </div>
+                <span class="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-[11px] text-white/70">0.92</span>
+              </div>
+              <p class="mt-3 text-sm leading-6 text-white/70">Keep the interface clean, minimal, and premium so the product feels launch ready.</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <span class="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-white/50">ui</span>
+                <span class="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-white/50">product taste</span>
+              </div>
+              <p class="mt-4 text-xs text-white/40">Source user preference</p>
+            </article>
+
+            <article class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur transition-all duration-300">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-white">Frontend milestone</p>
+                  <p class="mt-1 text-xs uppercase tracking-[0.24em] text-white/40 font-semibold">project</p>
+                </div>
+                <span class="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-[11px] text-white/70">0.88</span>
+              </div>
+              <p class="mt-3 text-sm leading-6 text-white/70">The dashboard should show chat, activity, and memory in a single view.</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <span class="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-white/50">frontend</span>
+                <span class="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-white/50">milestone</span>
+              </div>
+              <p class="mt-4 text-xs text-white/40">Source project context</p>
+            </article>
+
+            <article class="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur transition-all duration-300">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-white">Integration scope</p>
+                  <p class="mt-1 text-xs uppercase tracking-[0.24em] text-white/40 font-semibold">task</p>
+                </div>
+                <span class="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-[11px] text-white/70">0.95</span>
+              </div>
+              <p class="mt-3 text-sm leading-6 text-white/70">No auth, Gmail, Calendar, or voice until a later milestone.</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <span class="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-white/50">scope</span>
+                <span class="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-white/50">constraints</span>
+              </div>
+              <p class="mt-4 text-xs text-white/40">Source project constraints</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Latest Response Snapshot Card -->
+        <section class="rounded-[28px] border border-white/10 bg-white/5 p-5 shadow-2xl shadow-black/20 backdrop-blur">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/10">
+              <i data-lucide="bot" class="h-5 w-5 text-white/85"></i>
+            </div>
+            <div>
+              <p class="text-xs uppercase tracking-[0.3em] text-white/40">Response snapshot</p>
+              <h2 class="mt-1 text-lg font-semibold">Latest assistant message</h2>
+            </div>
+          </div>
+          <p id="response-snapshot-text" class="mt-4 rounded-[24px] border border-white/10 bg-black/20 p-4 text-sm leading-7 text-white/75 transition-all duration-300">I’m ready to help. Ask me anything and I’ll show the live orchestration behind the answer.</p>
+        </section>
+      </aside>
+    </section>
+  </div>
+
+  <!-- Client-side Interactive Logic Script -->
+  <script>
+    // System Seed Memories pool to search from dynamically
+    const memoryPool = [
+      {
+        id: "mem-1",
+        title: "Startup dashboard preference",
+        content: "Keep the interface clean, minimal, and premium so the product feels launch ready.",
+        source: "user preference",
+        confidence: 0.92,
+        tags: ["ui", "product taste", "premium"],
+        kind: "preference"
+      },
+      {
+        id: "mem-2",
+        title: "Frontend milestone",
+        content: "The dashboard should show chat, activity, and memory in a single view.",
+        source: "project context",
+        confidence: 0.88,
+        tags: ["frontend", "milestone", "react"],
+        kind: "project"
+      },
+      {
+        id: "mem-3",
+        title: "Integration scope",
+        content: "No auth, Gmail, Calendar, or voice until a later milestone.",
+        source: "project constraints",
+        confidence: 0.95,
+        tags: ["scope", "constraints", "gmail", "auth"],
+        kind: "task"
+      },
+      {
+        id: "mem-4",
+        title: "Performance target",
+        content: "Orchestration pipelines must return under 500ms to maintain real-time feel.",
+        source: "performance budget",
+        confidence: 0.91,
+        tags: ["latency", "target", "performance"],
+        kind: "long_term"
+      },
+      {
+        id: "mem-5",
+        title: "Database schema",
+        content: "Memory storage uses cosine similarity over text-embedding-3-small vectors.",
+        source: "technical spec",
+        confidence: 0.85,
+        tags: ["db", "vector", "schema"],
+        kind: "long_term"
+      },
+      {
+        id: "mem-6",
+        title: "Deployment platform",
+        content: "Static builds and single-page exports should be optimized for Netlify deployment.",
+        source: "deployment constraints",
+        confidence: 0.96,
+        tags: ["deploy", "netlify", "static"],
+        kind: "task"
+      }
+    ];
+
+    // Initialize Lucide icons on page load
+    document.addEventListener("DOMContentLoaded", () => {
+      // Set timestamp on initial message to current time
+      const now = new Date();
+      const initialTimestamp = document.querySelector(".timestamp");
+      if (initialTimestamp) {
+        initialTimestamp.innerText = formatClock(now);
+      }
+      lucide.createIcons();
+    });
+
+    const chatMessagesContainer = document.getElementById("chat-messages");
+    const chatForm = document.getElementById("chat-form");
+    const chatInput = document.getElementById("chat-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const messageCountBadge = document.getElementById("message-count");
+    const statusNote = document.getElementById("status-note");
+    const responseSnapshotText = document.getElementById("response-snapshot-text");
+    const timelineEvents = document.getElementById("timeline-events");
+    const memoryCardsContainer = document.getElementById("memory-cards-container");
+    const memoryCountBadge = document.getElementById("memory-count");
+
+    // Dynamic state trackers
+    let messages = [
+      {
+        id: "seed-1",
+        role: "assistant",
+        content: "I’m ready to help. Ask me anything and I’ll show the live orchestration behind the answer.",
+        timestamp: new Date().toISOString(),
+        status: "ready"
+      }
+    ];
+
+    function formatClock(dateObj) {
+      return new Intl.DateTimeFormat(undefined, {
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit"
+      }).format(dateObj);
+    }
+
+    // Keyword match function to simulate simple vector / keyword memory retrieval
+    function searchMemories(query) {
+      const lowerQuery = query.toLowerCase();
+      const matched = memoryPool.filter(mem => {
+        return mem.tags.some(tag => lowerQuery.includes(tag)) ||
+               mem.content.toLowerCase().includes(lowerQuery) ||
+               mem.title.toLowerCase().includes(lowerQuery);
+      });
+      // Return matched memories or fallback to first 3 memories if no matches
+      return matched.length ? matched : memoryPool.slice(0, 3);
+    }
+
+    // Render memory cards
+    function renderMemories(memories) {
+      memoryCountBadge.innerText = `${memories.length} items`;
+      memoryCardsContainer.innerHTML = "";
+      memories.forEach(mem => {
+        const article = document.createElement("article");
+        article.className = "rounded-2xl border border-white/10 bg-white/5 p-4 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur transition-all duration-300";
+
+        let tagsHtml = mem.tags.map(tag =>
+          `<span class="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-white/50">${tag}</span>`
+        ).join("");
+
+        article.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium text-white">${mem.title}</p>
+              <p class="mt-1 text-xs uppercase tracking-[0.24em] text-white/40 font-semibold">${mem.kind}</p>
+            </div>
+            <span class="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-[11px] text-white/70">${mem.confidence.toFixed(2)}</span>
+          </div>
+          <p class="mt-3 text-sm leading-6 text-white/70">${mem.content}</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            ${tagsHtml}
+          </div>
+          <p class="mt-4 text-xs text-white/40">Source ${mem.source}</p>
+        `;
+        memoryCardsContainer.appendChild(article);
+      });
+    }
+
+    // Custom deterministic agent/planning answers based on search terms
+    function generateAgentAnswer(query, matchedMemories) {
+      const lower = query.toLowerCase();
+
+      if (lower.includes("hello") || lower.includes("hi ") || lower.includes("hey")) {
+        return "Hello! I am Veloq AI, your multi-agent orchestrator. I've fetched local workspace memories and initialized a mock plan trace to guide your request. How can I help you explore this setup?";
+      }
+
+      if (lower.includes("netlify") || lower.includes("deploy")) {
+        return `I've prepared a single self-contained HTML project template for Netlify deployment. Using constraints in our milestone (${matchedMemories.map(m => m.title).join(", ")}), this static export is fully loaded and client-side interactive.`;
+      }
+
+      if (lower.includes("memory") || lower.includes("db") || lower.includes("vector")) {
+        return `Memory Agent has scanned the vector database and loaded context: ${matchedMemories.map(m => m.title).join(", ")}. Vector lookup uses text-embedding-3-small models at 0.85+ cosine similarity threshold.`;
+      }
+
+      if (lower.includes("performance") || lower.includes("latency") || lower.includes("speed")) {
+        return "Our target performance budget is <500ms per agent pipeline run. Currently simulated client latency averages ~350ms including neural planner steps.";
+      }
+
+      // Default fallback orchestration answer
+      return `Processed request: "${query.substring(0, 80)}${query.length > 80 ? '...' : ''}". Synthesized action based on local milestones and settings (${matchedMemories.slice(0,2).map(m => m.title).join(" and ")}).`;
+    }
+
+    // Submit handler simulating multi-agent orchestration
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const query = chatInput.value.trim();
+      if (!query) return;
+
+      // Disable inputs during execution
+      chatInput.disabled = true;
+      submitBtn.disabled = true;
+      chatInput.value = "";
+
+      // 1. Append User Message
+      const userMsg = {
+        id: crypto.randomUUID(),
+        role: "user",
+        content: query,
+        timestamp: new Date().toISOString()
+      };
+      messages.push(userMsg);
+      messageCountBadge.innerText = `${messages.length} messages`;
+
+      const userArticle = document.createElement("article");
+      userArticle.className = "max-w-[85%] rounded-[24px] border border-sky-500/20 bg-sky-500/12 p-4 ml-auto transition-all duration-300";
+      userArticle.innerHTML = `
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-2 text-xs uppercase tracking-[0.24em] text-white/40 font-semibold">
+            <i data-lucide="send" class="h-3.5 w-3.5"></i>
+            <span>user</span>
+          </div>
+          <span class="text-xs text-white/35">${formatClock(new Date(userMsg.timestamp))}</span>
+        </div>
+        <p class="mt-3 whitespace-pre-wrap text-sm leading-7 text-white/85">${userMsg.content}</p>
+      `;
+      chatMessagesContainer.appendChild(userArticle);
+      chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+      lucide.createIcons();
+
+      // 2. Set thinking states
+      statusNote.innerText = "Thinking";
+      document.getElementById("status-note-container").className = "inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-200 px-3 py-2";
+
+      // Reset agents UI to "running" states
+      updateAgentUI("memory", "running", "...", "Initiating retrieval...");
+      updateAgentUI("planner", "running", "...", "Awaiting memory handoff...");
+      updateAgentUI("action", "running", "...", "Awaiting plan layout...");
+
+      // Clear timeline container
+      timelineEvents.innerHTML = "";
+
+      // 3. Simulated Step 1: Memory Agent run
+      await sleep(600);
+      const matchedMems = searchMemories(query);
+      addTimelineEvent("Memory Lookup", "memory", "Searching for relevant long term context.", "started", "125 ms", "info");
+      updateAgentUI("memory", "completed", "125 ms", `Retrieved ${matchedMems.length} workspace context objects.`);
+      renderMemories(matchedMems);
+
+      // Handoff to planner
+      addTimelineEvent("Handoff Created", "planner", "Handoff memory to planner.", "transition", "4 ms", "neutral");
+
+      // 4. Simulated Step 2: Planner Agent run
+      await sleep(800);
+      addTimelineEvent("Plan Synthesis", "planner", "Drafted an execution sequence and set mock checkpoints.", "completed", "190 ms", "success");
+      updateAgentUI("planner", "completed", "190 ms", "Mapped the request variables into visual UI updates.");
+
+      // Handoff to action
+      addTimelineEvent("Handoff Created", "action", "Handoff planner coordinates to action.", "transition", "2 ms", "neutral");
+
+      // 5. Simulated Step 3: Action Agent run
+      await sleep(700);
+      addTimelineEvent("Response Ready", "orchestrator", "Prepared the final answers and execution trace.", "completed", "45 ms", "success");
+      updateAgentUI("action", "completed", "45 ms", "Composed the final responsive HTML container mockup.");
+
+      // 6. Complete and add Assistant answer
+      const answer = generateAgentAnswer(query, matchedMems);
+      statusNote.innerText = "Updated from orchestration";
+      document.getElementById("status-note-container").className = "inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 px-3 py-2";
+
+      const assistantMsg = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: answer,
+        timestamp: new Date().toISOString(),
+        status: "completed"
+      };
+      messages.push(assistantMsg);
+      messageCountBadge.innerText = `${messages.length} messages`;
+
+      const assistantArticle = document.createElement("article");
+      assistantArticle.className = "max-w-[85%] rounded-[24px] border border-white/10 bg-black/20 p-4 transition-all duration-300";
+      assistantArticle.innerHTML = `
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-2 text-xs uppercase tracking-[0.24em] text-white/40 font-semibold">
+            <i data-lucide="bot" class="h-3.5 w-3.5"></i>
+            <span>assistant</span>
+          </div>
+          <span class="text-xs text-white/35">${formatClock(new Date(assistantMsg.timestamp))}</span>
+        </div>
+        <p class="mt-3 whitespace-pre-wrap text-sm leading-7 text-white/85">${assistantMsg.content}</p>
+        <p class="mt-3 text-xs uppercase tracking-[0.22em] text-white/40">completed</p>
+      `;
+      chatMessagesContainer.appendChild(assistantArticle);
+      chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+
+      // Update Latest Response Snapshot Card
+      responseSnapshotText.innerText = assistantMsg.content;
+
+      // Re-enable inputs
+      chatInput.disabled = false;
+      submitBtn.disabled = false;
+      chatInput.focus();
+      lucide.createIcons();
+    });
+
+    // Helper functions for dynamic UI updates
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function updateAgentUI(agentId, status, duration, summary) {
+      const card = document.getElementById(`agent-card-${agentId}`);
+      if (!card) return;
+
+      const statusEl = card.querySelector(".agent-status");
+      const durationEl = card.querySelector(".agent-duration");
+      const summaryEl = card.querySelector(".agent-summary");
+
+      statusEl.innerText = status;
+      durationEl.innerText = duration;
+      summaryEl.innerText = summary;
+
+      if (status === "completed") {
+        statusEl.className = "text-xs uppercase tracking-[0.22em] text-emerald-300 agent-status";
+      } else if (status === "running") {
+        statusEl.className = "text-xs uppercase tracking-[0.22em] text-sky-300 agent-status";
+      } else {
+        statusEl.className = "text-xs uppercase tracking-[0.22em] text-white/70 agent-status";
+      }
+    }
+
+    function addTimelineEvent(title, agent, message, phase, duration, tone) {
+      const li = document.createElement("li");
+
+      let toneClasses = "border-white/10 bg-white/5 text-white/80";
+      if (tone === "success") toneClasses = "border-emerald-500/30 bg-emerald-500/10 text-emerald-200";
+      if (tone === "warning") toneClasses = "border-amber-500/30 bg-amber-500/10 text-amber-100";
+      if (tone === "info") toneClasses = "border-sky-500/30 bg-sky-500/10 text-sky-100";
+
+      li.className = `rounded-2xl border p-4 transition-all duration-300 ${toneClasses}`;
+      li.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-sm font-medium text-white">${title}</p>
+            <p class="mt-1 text-xs uppercase tracking-[0.22em] text-white/45">${agent}</p>
+          </div>
+          <span class="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[11px] text-white/70">${duration}</span>
+        </div>
+        <p class="mt-3 text-sm leading-6 text-white/75">${message}</p>
+        <p class="mt-3 text-xs uppercase tracking-[0.22em] text-white/45">${phase}</p>
+      `;
+      timelineEvents.appendChild(li);
+      timelineEvents.scrollTop = timelineEvents.scrollHeight;
+    }
+  </script>
+</body>
+</html>

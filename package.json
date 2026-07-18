@@ -1,0 +1,21 @@
+{
+  "name": "veloq-ai",
+  "private": true,
+  "packageManager": "pnpm@10.12.4",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "pnpm --parallel dev",
+    "dev:web": "pnpm --filter @veloq/web dev",
+    "dev:api": "pnpm --filter @veloq/api dev",
+    "build": "pnpm --parallel build",
+    "lint": "pnpm --parallel lint",
+    "typecheck": "pnpm --parallel typecheck",
+    "format": "pnpm --parallel format"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.14"
+  }
+}

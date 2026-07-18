@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+node_modules
+.next
+dist
+build
+.pytest_cache
+.venv
+__pycache__
+*.pyc
+coverage
+.DS_Store
